@@ -15,6 +15,7 @@ Environment overrides (all optional):
 """
 
 import os
+from typing import Any
 
 # --- Socket ---
 _port = os.getenv('GUNICORN_PORT', os.getenv('UVICORN_PORT', '5000'))
@@ -65,7 +66,12 @@ tmp_upload_dir = None
 # certfile = None
 
 
-def post_fork(server, worker):
+# Hook parameters are typed `Any`: gunicorn (gunicorn.arbiter.Arbiter,
+# gunicorn.workers.base.Worker) ships no type stubs and isn't a dev
+# dependency, so its classes aren't available for annotation here.
+
+
+def post_fork(server: Any, worker: Any) -> None:
     '''
     Called just after a worker has been forked.
     With preload_app=False each worker initializes its own DB connections and
@@ -74,27 +80,27 @@ def post_fork(server, worker):
     server.log.info(f'Worker spawned (pid: {worker.pid})')
 
 
-def pre_fork(server, worker):
+def pre_fork(server: Any, worker: Any) -> None:
     '''
     Called just before a worker is forked.
     '''
     pass
 
 
-def pre_exec(server):
+def pre_exec(server: Any) -> None:
     '''
     Called just before a new master process is forked.
     '''
     server.log.info('Forked child, re-executing.')
 
 
-def when_ready(server):
+def when_ready(server: Any) -> None:
     server.log.info(f'Server is ready. Spawning {workers} workers.')
 
 
-def worker_int(worker):
+def worker_int(worker: Any) -> None:
     worker.log.info(f'Worker received INT or QUIT (pid: {worker.pid})')
 
 
-def worker_abort(worker):
+def worker_abort(worker: Any) -> None:
     worker.log.info(f'Worker received SIGABRT (pid: {worker.pid})')

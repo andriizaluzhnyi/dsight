@@ -5,6 +5,7 @@ It runs in parallel with Flask (on different port) for gradual migration.
 """
 import logging
 import os
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from importlib.metadata import version
 
@@ -17,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def lifespan(app: FastAPI):
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Manage application lifespan: create and dispose DB engine."""
     yield
 
@@ -31,7 +32,7 @@ app = FastAPI(
     lifespan=lifespan,
     title=f"DSight {_client} API",
     description="Advanced analytics and insights platform with AI-powered data analysis",
-    version=version("dsights"),
+    version=version("dsight"),
     docs_url="/docs",
     redoc_url="/redoc",
     openapi_url="/openapi.json",
@@ -55,6 +56,6 @@ app.add_middleware(GZipMiddleware, minimum_size=1000)
 
 
 @app.get("/", include_in_schema=False)
-async def root():
+async def root() -> RedirectResponse:
     """Root endpoint - redirects to API documentation."""
     return RedirectResponse(url="/docs")
