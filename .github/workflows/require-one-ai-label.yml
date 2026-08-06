@@ -1,0 +1,13 @@
+name: Require One AI Label
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, labeled, unlabeled, ready_for_review, edited]
+
+permissions:
+  pull-requests: read
+
+jobs:
+  require-ai-label:
+    uses: wahanegi/shared-workflows/.github/workflows/require-one-ai-label.yml@v1
+    secrets: inherit

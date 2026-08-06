@@ -1,0 +1,44 @@
+name: D-Sights testing
+
+on:
+  push:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        client: [Danone]
+        python-version: ["3.13.14"]
+
+    env:
+      APP_ENV: testing
+      CLIENT: ${{ matrix.client }}
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v3
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install ".[test,lint,typing]"
+
+      - name: Lint with flake8
+        run: flake8 --config=.flake8 .
+
+      - name: Type check with mypy
+        run: mypy --config-file=pyproject.toml .
+
+      - name: Run tests with coverage
+        id: tests
+        run: |
+          pytest .

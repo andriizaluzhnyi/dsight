@@ -1,0 +1,13 @@
+name: Add Jira Links to PR
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  add-jira-links:
+    uses: wahanegi/shared-workflows/.github/workflows/add-jira-links.yml@v1
+    secrets: inherit

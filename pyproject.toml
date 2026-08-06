@@ -1,0 +1,71 @@
+[project]
+name = "dsight"
+version = "1.4.0"
+description = "DSight"
+requires-python = ">=3.13"
+dependencies = [
+    # Web Framework
+    "fastapi==0.141.1",
+    "uvicorn[standard]==0.52.1",
+
+    # Configuration & Validation
+    "pydantic-settings==2.14.2",
+
+    # Data Processing
+    "polars==1.43.2",
+
+    # Cache
+    "redis==8.1.0",
+
+    # Cloud & External APIs
+    "httpx==0.28.1",
+
+    # Security
+    "pyjwt==2.13.0",
+]
+
+[project.optional-dependencies]
+test = [
+    "pytest==9.1.1",
+    "pytest-asyncio==1.4.0",
+    "pytest-cov",
+    "moto==5.2.2",   # Mock AWS Services
+]
+lint = [
+    "flake8==7.3.0",
+    "flake8-bugbear==25.11.29",
+    "flake8-builtins==3.1.0",
+    "flake8-comprehensions==3.17.0",
+    "flake8-debugger==4.1.2",
+    "flake8-simplify==0.30.0",
+    "pep8-naming==0.15.1",
+]
+typing = [
+    "types-cachetools==7.0.0.20260713",
+    "mypy",
+    "types-requests",
+]
+
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+# This project uses pyproject.toml purely as a dependency manifest, not as a
+# distributable package: no top-level package matches the project name, so
+# setuptools auto-discovery is disabled to keep `pip install .` deps-only.
+packages = []
+
+[tool.mypy]
+python_version = "3.13"
+strict = true
+show_error_codes = true
+pretty = true
+exclude = [
+    "^migrations/",
+]
+
+[[tool.mypy.overrides]]
+# Test functions commonly omit return-type annotations (e.g. `def test_x():`).
+module = "test.*"
+disallow_untyped_defs = false

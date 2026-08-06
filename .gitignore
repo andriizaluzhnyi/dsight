@@ -1,0 +1,31 @@
+/.idea/
+/.venv/
+*.pyc
+*cache*
+**/.env*
+!**/.env.example
+*egg-info
+*.lock
+
+# AI Agents
+CLAUDE.md
+.claude/
+
+.vscode/*
+!.vscode
+!.vscode/extensions.json
+
+# Elastic Beanstalk
+.elasticbeanstalk/
+.ebextensions/
+.ebignore
+
+/build
+/dist
+/inputs
+/outputs
+/libs
+
+/pytest.ini
+.pre-commit-config.yaml
+
