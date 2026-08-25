@@ -1,0 +1,199 @@
+name: Python CI
+
+on:
+  workflow_call:
+    inputs:
+      python-version:
+        description: "Python version"
+        required: false
+        type: string
+        default: "3.13"
+
+      clients:
+        description: 'JSON array of clients, e.g. ["Client1", "Client2"]'
+        required: false
+        type: string
+        default: '[""]'
+
+      run-lint:
+        description: "Run flake8"
+        required: false
+        type: boolean
+        default: true
+
+      run-type-check:
+        description: "Run mypy"
+        required: false
+        type: boolean
+        default: true
+
+      run-tests:
+        description: "Run pytest"
+        required: false
+        type: boolean
+        default: true
+
+      coverage-threshold:
+        description: >
+          Minimum required test coverage percentage.
+          Leave empty ("") to fall back to `fail_under` from the
+          project's own pyproject.toml.
+        required: false
+        type: string
+        default: ""
+
+# ============================================================
+# Ensure only one CI run per branch/PR is active at a time.
+# Cancel the previous run when a new commit is pushed.
+# ============================================================
+concurrency:
+  group: python-ci-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write   # required so reviewdog can post inline comments
+  checks: write
+
+jobs:
+  # ============================================================
+  # Code Quality
+  #
+  # Linters run in the project's own uv environment (with your
+  # plugins/versions/configs), and the output is piped into
+  # reviewdog, which posts inline comments on the PR for changed
+  # lines only. On push (not a PR), reviewdog just reports all
+  # findings to the log/Checks tab, without trying to comment on a PR.
+  # ============================================================
+
+  code-quality:
+    name: Code Quality
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "latest"
+          python-version: ${{ inputs.python-version }}
+          enable-cache: true
+
+      - name: Install dependencies
+        run: |
+          uv sync \
+            --group test \
+            --group lint \
+            --group typing
+
+      - name: Set up reviewdog
+        if: inputs.run-lint || inputs.run-type-check
+        uses: reviewdog/action-setup@v1
+        with:
+          reviewdog_version: latest
+
+      # ----------------------------------------------------------
+      # Flake8
+      # ----------------------------------------------------------
+
+      - name: Lint (flake8)
+        if: inputs.run-lint
+        env:
+          REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          REPORTER=github-pr-review
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            REPORTER=github-check
+          fi
+
+          uv run flake8 --config=.flake8 . | reviewdog \
+            -f=flake8 \
+            -name=flake8 \
+            -reporter="$REPORTER" \
+            -filter-mode=added \
+            -fail-level=error
+
+      # ----------------------------------------------------------
+      # Mypy
+      # ----------------------------------------------------------
+
+      - name: Type check (mypy)
+        if: inputs.run-type-check
+        env:
+          REVIEWDOG_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          REPORTER=github-pr-review
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            REPORTER=github-check
+          fi
+
+          uv run mypy --config-file=pyproject.toml . | reviewdog \
+            -f=mypy \
+            -name=mypy \
+            -reporter="$REPORTER" \
+            -filter-mode=added \
+            -fail-level=error
+
+  # ============================================================
+  # Tests & Coverage
+  #
+  # Test paths and coverage source are NOT passed on the CLI.
+  # They must be configured per-project in pyproject.toml:
+  #   [tool.pytest.ini_options] testpaths
+  #   [tool.coverage.run]       source
+  #   [tool.coverage.report]    fail_under
+  # This keeps the workflow generic across projects.
+  # ============================================================
+
+  tests:
+    name: Tests (${{ matrix.client || 'default' }})
+    if: inputs.run-tests
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        client: ${{ fromJSON(inputs.clients) }}
+
+    env:
+      APP_ENV: testing
+      CLIENT: ${{ matrix.client }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "latest"
+          python-version: ${{ inputs.python-version }}
+          enable-cache: true
+
+      - name: Install dependencies
+        run: |
+          uv sync \
+            --group test \
+            --group lint \
+            --group typing
+
+      - name: Run tests with coverage
+        run: |
+          uv run pytest \
+            --cov \
+            --cov-report=term-missing \
+            --cov-report=xml \
+            ${{ inputs.coverage-threshold != '' && format('--cov-fail-under={0}', inputs.coverage-threshold) || '' }}
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-${{ matrix.client || 'default' }}
+          path: coverage.xml
