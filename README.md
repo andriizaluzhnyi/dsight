@@ -24,13 +24,13 @@ If it reports anything below `3.13`, install Python 3.13:
 - **macOS**: `brew install python@3.13`
 - **Linux (Debian/Ubuntu)**: `sudo apt install python3.13 python3.13-venv`
 
-> These package managers install the latest available patch on the `3.13` line, which may not exactly match `3.13.14`. The recommended patch version is `3.13.14`; after installing, run `python --version` to confirm. If you need that exact patch, use pyenv below.
+> These package managers install the latest available patch on the `3.13` line, which may not exactly match `3.13.15`. The recommended patch version is `3.13.15`; after installing, run `python --version` to confirm. If you need that exact patch, use pyenv below.
 
 If you manage multiple Python versions, [pyenv](https://github.com/pyenv/pyenv) / [pyenv-win](https://github.com/pyenv-win/pyenv-win) is a convenient way to install and switch between them:
 
 ```bash
-pyenv install 3.13.14
-pyenv local 3.13.14
+pyenv install 3.13.15
+pyenv local 3.13.15
 ```
 
 ## 2. Clone the repository
